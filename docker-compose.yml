@@ -1,0 +1,124 @@
+version: "3.9"
+
+# ADDA production-ish stack: nginx (SPA + proxy) -> Django ASGI -> PostgreSQL/Redis
+# Local dev does NOT require Docker — see docs/setup-guide.md.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME:-adda}
+      POSTGRES_USER: ${DB_USER:-adda}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-adda}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-adda}"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: ../infrastructure/docker/Dockerfile.backend
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.production
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost}
+      DB_ENGINE: postgresql
+      DB_NAME: ${DB_NAME:-adda}
+      DB_USER: ${DB_USER:-adda}
+      DB_PASSWORD: ${DB_PASSWORD:-adda}
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      CHANNEL_LAYER: redis
+      REDIS_URL: redis://redis:6379/1
+      PRESENCE_BACKEND: redis
+      CELERY_BROKER_URL: redis://redis:6379/2
+      EMAIL_BACKEND: ${EMAIL_BACKEND:-console}
+      TURN_URLS: ${TURN_URLS:-}
+      TENOR_API_KEY: ${TENOR_API_KEY:-}
+    volumes:
+      - media:/app/media
+      - static:/app/static
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             python manage.py collectstatic --noinput &&
+             daphne -b 0.0.0.0 -p 8000 config.asgi:application"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/config/public/')"]
+      interval: 10s
+      retries: 10
+
+  worker:
+    build:
+      context: ./backend
+      dockerfile: ../infrastructure/docker/Dockerfile.backend
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.production
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY}
+      DB_ENGINE: postgresql
+      DB_NAME: ${DB_NAME:-adda}
+      DB_USER: ${DB_USER:-adda}
+      DB_PASSWORD: ${DB_PASSWORD:-adda}
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      REDIS_URL: redis://redis:6379/1
+      CELERY_BROKER_URL: redis://redis:6379/2
+    volumes:
+      - media:/app/media
+    depends_on:
+      backend:
+        condition: service_healthy
+    command: celery -A config worker -l info
+
+  beat:
+    build:
+      context: ./backend
+      dockerfile: ../infrastructure/docker/Dockerfile.backend
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.production
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY}
+      DB_ENGINE: postgresql
+      DB_NAME: ${DB_NAME:-adda}
+      DB_USER: ${DB_USER:-adda}
+      DB_PASSWORD: ${DB_PASSWORD:-adda}
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      REDIS_URL: redis://redis:6379/1
+      CELERY_BROKER_URL: redis://redis:6379/2
+    depends_on:
+      backend:
+        condition: service_healthy
+    command: celery -A config beat -l info
+
+  frontend:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.frontend
+    ports:
+      - "80:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    volumes:
+      - static:/static:ro
+      - media:/media:ro
+
+volumes:
+  pgdata:
+  media:
+  static:

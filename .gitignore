@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Builds
+frontend/dist/
+build/
+staticfiles/
+whitenoise.sqlite3
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Databases & media
+*.sqlite3
+backend/media/
+db.sqlite3*
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

@@ -1,0 +1,23 @@
+# ADDA backend dependencies (Python 3.10+)
+Django>=5.0,<5.2
+djangorestframework>=3.15
+djangorestframework-simplejwt>=5.3
+django-cors-headers>=4.3
+channels>=4.0
+channels-redis>=4.2
+daphne>=4.0
+celery>=5.3
+redis>=5.0
+Pillow>=10.0
+python-dotenv>=1.0
+PyJWT>=2.8
+whitenoise>=6.6
+
+# Production database driver (PostgreSQL). Required when DB_ENGINE=postgresql.
+psycopg[binary]>=3.1
+
+# --- Optional integrations -------------------------------------------------
+# Uncomment when using S3-compatible object storage or Cloudinary for media:
+# django-storages>=1.14
+# boto3>=1.34
+# cloudinary>=1.38
