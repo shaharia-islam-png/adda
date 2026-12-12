@@ -2,9 +2,8 @@ import axios from "axios";
 
 /**
  * Centralized API client.
- * - Browser auth = HttpOnly session cookie (same-origin through the Vite proxy
- *   or nginx in production) + X-CSRFToken header on unsafe methods.
- * - 401 responses redirect to /login unless the call opts out.
+ * - Browser auth = HttpOnly session cookie + X-CSRFToken header on unsafe methods.
+ * - Supports both same-origin cookies and cross-domain (Vercel -> Render) CSRF token from /auth/csrf/.
  */
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE || "/api",
@@ -17,10 +16,23 @@ function getCookie(name) {
   return match ? decodeURIComponent(match[2]) : null;
 }
 
+let cachedCsrfToken = null;
 let csrfReady = null;
+
 async function ensureCsrf() {
   if (!csrfReady) {
-    csrfReady = api.get("/auth/csrf/", { _skipAuthRedirect: true }).catch(() => null);
+    csrfReady = api
+      .get("/auth/csrf/", { _skipAuthRedirect: true })
+      .then((res) => {
+        if (res?.data?.token) {
+          cachedCsrfToken = res.data.token;
+        }
+        return res;
+      })
+      .catch(() => {
+        csrfReady = null;
+        return null;
+      });
   }
   await csrfReady;
 }
@@ -29,7 +41,7 @@ api.interceptors.request.use(async (config) => {
   const method = (config.method || "get").toLowerCase();
   if (["post", "put", "patch", "delete"].includes(method)) {
     await ensureCsrf();
-    const token = getCookie("csrftoken");
+    const token = getCookie("csrftoken") || cachedCsrfToken;
     if (token) config.headers["X-CSRFToken"] = token;
   }
   return config;
@@ -41,7 +53,11 @@ api.interceptors.response.use(
     const original = error.config || {};
     const status = error.response?.status;
     const url = original.url || "";
-    const isAuthRoute = url.includes("/auth/login") || url.includes("/auth/register") || url.includes("/auth/csrf") || url.includes("/auth/token");
+    const isAuthRoute =
+      url.includes("/auth/login") ||
+      url.includes("/auth/register") ||
+      url.includes("/auth/csrf") ||
+      url.includes("/auth/token");
     if (status === 401 && !original._skipAuthRedirect && !isAuthRoute) {
       if (!window.location.pathname.startsWith("/login")) {
         window.location.href = `/login?next=${encodeURIComponent(window.location.pathname)}`;
@@ -61,7 +77,6 @@ export function apiErrorMessage(error, fallback = "Something went wrong. Please 
     if (Array.isArray(data.detail)) return String(data.detail[0]);
     return String(data.detail);
   }
-  // Field errors: take the first message of the first failing field.
   for (const key of Object.keys(data)) {
     const value = data[key];
     if (Array.isArray(value)) return value.map(String).join(" ");
