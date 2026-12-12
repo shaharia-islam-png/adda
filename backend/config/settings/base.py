@@ -42,8 +42,11 @@ def env_list(key: str, default: str = "") -> list[str]:
 # --------------------------------------------------------------------------
 SECRET_KEY = env("DJANGO_SECRET_KEY", "dev-insecure-key-not-for-production")
 DEBUG = False
-ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
-FRONTEND_URL = env("FRONTEND_URL", "http://localhost:5173")
+ALLOWED_HOSTS = env_list(
+    "DJANGO_ALLOWED_HOSTS",
+    "adda-backend-0sod.onrender.com,.onrender.com,localhost,127.0.0.1",
+)
+FRONTEND_URL = env("FRONTEND_URL", "https://adda-iota.vercel.app").rstrip("/")
 REQUIRE_EMAIL_VERIFICATION = env_bool("REQUIRE_EMAIL_VERIFICATION", False)
 
 # --------------------------------------------------------------------------
@@ -203,17 +206,21 @@ SIMPLE_JWT = {
 # --------------------------------------------------------------------------
 SESSION_ENGINE = "django.contrib.sessions.backends.db"
 SESSION_COOKIE_HTTPONLY = True
-SESSION_COOKIE_SAMESITE = "Lax"
+SESSION_COOKIE_SAMESITE = "None"
+SESSION_COOKIE_SECURE = True
 SESSION_COOKIE_AGE = 60 * 60 * 24 * 14  # 14 days default; "Remember me" extends it
 CSRF_COOKIE_HTTPONLY = False  # frontend JS must read it to set X-CSRFToken
-CSRF_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_SAMESITE = "None"
+CSRF_COOKIE_SECURE = True
 
 CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOWED_ORIGINS = env_list(
-    "CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
+    "CORS_ALLOWED_ORIGINS",
+    "https://adda-iota.vercel.app,http://localhost:5173,http://127.0.0.1:5173",
 )
 CSRF_TRUSTED_ORIGINS = env_list(
-    "CSRF_TRUSTED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
+    "CSRF_TRUSTED_ORIGINS",
+    "https://adda-iota.vercel.app,https://adda-backend-0sod.onrender.com,http://localhost:5173,http://127.0.0.1:5173",
 )
 
 # --------------------------------------------------------------------------
@@ -221,14 +228,15 @@ CSRF_TRUSTED_ORIGINS = env_list(
 # --------------------------------------------------------------------------
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
-    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
-     "OPTIONS": {"min_length": 8}},
+    {
+        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
+        "OPTIONS": {"min_length": 8},
+    },
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 
 # --------------------------------------------------------------------------
-# Email
 # Email
 # --------------------------------------------------------------------------
 EMAIL_BACKEND_MAP = {
@@ -238,8 +246,8 @@ EMAIL_BACKEND_MAP = {
 EMAIL_BACKEND = EMAIL_BACKEND_MAP["smtp"]
 EMAIL_HOST = "smtp.gmail.com"
 EMAIL_PORT = 587
-EMAIL_HOST_USER = "addamela98@gmail.com"          # <-- তোমার Gmail
-EMAIL_HOST_PASSWORD = "txjsmuatonyuwtwt"           # <-- ১৬ অক্ষরের App Password
+EMAIL_HOST_USER = "addamela98@gmail.com"
+EMAIL_HOST_PASSWORD = "txjsmuatonyuwtwt"
 EMAIL_USE_TLS = True
 EMAIL_USE_SSL = False
 EMAIL_TIMEOUT = 15
