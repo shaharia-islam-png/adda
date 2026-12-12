@@ -238,12 +238,12 @@ EMAIL_BACKEND_MAP = {
 EMAIL_BACKEND = EMAIL_BACKEND_MAP["smtp"]
 EMAIL_HOST = "smtp.gmail.com"
 EMAIL_PORT = 587
-EMAIL_HOST_USER = "lumendev3@gmail.com"          # <-- তোমার Gmail
-EMAIL_HOST_PASSWORD = "wsimrjorxumahgxw"           # <-- ১৬ অক্ষরের App Password
+EMAIL_HOST_USER = "addamela98@gmail.com"          # <-- তোমার Gmail
+EMAIL_HOST_PASSWORD = "txjsmuatonyuwtwt"           # <-- ১৬ অক্ষরের App Password
 EMAIL_USE_TLS = True
 EMAIL_USE_SSL = False
 EMAIL_TIMEOUT = 15
-DEFAULT_FROM_EMAIL = "ADDA <lumendev3@gmail.com>"
+DEFAULT_FROM_EMAIL = "ADDA <addamela98@gmail.com>"
 
 # --------------------------------------------------------------------------
 # Static / media
